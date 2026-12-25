@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全屋预算看板 · 89㎡ 奶油原木</title>
+<style>
+  :root{
+    --bg:#f7f5f1; --panel:#ffffff; --ink:#23201c; --muted:#6f6a61; --line:#e3ded4;
+    --accent:#8a6d4b; --up:#2f7a55; --down:#b0463a; --warn:#a5731a; --warn-bg:#fdf3dd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:20px;margin:0 0 4px;font-weight:600;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-bottom:20px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .controls label{font-size:12.5px;color:var(--muted)}
+  input[type=number]{width:110px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+  input[type=range]{flex:1;min-width:240px;accent-color:var(--accent)}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fbfaf7}
+  .stat .k{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+  .stat .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+  .stat .v.small{font-size:15px}
+  .bar{height:22px;border-radius:6px;overflow:hidden;display:flex;border:1px solid var(--line);background:#eee}
+  .bar span{display:block;height:100%;transition:width .18s ease}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+  .log{margin:0;padding-left:18px;font-size:12.5px}
+  .log li{margin:2px 0}
+  .note{font-size:12.5px;color:var(--muted)}
+  .alert{border-left:3px solid var(--warn);background:var(--warn-bg);color:#6b4a0c;
+    padding:7px 10px;border-radius:4px;margin-bottom:6px;font-size:12.5px}
+  .alert.ok{border-color:var(--up);background:#ecf6f0;color:#1f5a3d}
+  .space{margin-bottom:12px}
+  .space-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}
+  .space-head h3{font-size:14px;margin:0;font-weight:600}
+  .space-head .amt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel)}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:500;color:var(--muted);font-size:11.5px;letter-spacing:.3px;background:#fbfaf7}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tier{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+  .tier.t1{border-color:#d9c9b3;color:#8a6d4b}
+  .tier.t3{border-color:#c9d3c3;color:#3d6b52}
+  .tier.t4{border-color:#b9c7d8;color:#3a5a7a}
+  .btns{white-space:nowrap}
+  .btns button{font:inherit;font-size:12px;line-height:1;padding:3px 7px;margin-left:2px;border:1px solid var(--line);
+    background:#fff;border-radius:4px;cursor:pointer;color:var(--ink)}
+  .btns button:disabled{opacity:.3;cursor:default}
+  .ref{color:var(--muted);font-size:11px;margin-left:4px}
+  .infeasible{border-left:3px solid var(--down);background:#fbeceb;padding:12px 14px;border-radius:6px}
+  .infeasible h3{margin:0 0 6px;font-size:14px;color:#7d2b22}
+  .infeasible ol{margin:6px 0 0 18px;padding:0;font-size:12.5px}
+  footer{color:var(--muted);font-size:11.5px;margin-top:18px;line-height:1.7}
+  @media (max-width:720px){.steps{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>全屋预算看板 · 89㎡ 两居 · 奶油原木</h1>
+  <div class="sub">拖动总预算按档位顺序重算（装饰类先降/先砍，大件只换渠道不降档）。示例数据，价带复核日期 2026-12；参考价带 ≠ 成交价。</div>
+
+  <div class="panel controls">
+    <label for="slider">总预算</label>
+    <input id="total" type="number" step="500" min="30000" max="90000" value="60000" aria-label="总预算">
+    <input id="slider" type="range" min="30000" max="90000" step="500" value="60000" aria-label="拖动总预算">
+    <span class="note" id="rangeNote">下限 ¥42,000 · 上限 ¥90,000</span>
+  </div>
+
+  <div class="panel">
+    <div class="steps">
+      <div class="stat"><div class="k">总预算</div><div class="v" id="sTotal">—</div></div>
+      <div class="stat"><div class="k">已分配（家具 + 家居品）</div><div class="v" id="sAlloc">—</div></div>
+      <div class="stat"><div class="k">机动金（9%）</div><div class="v" id="sReserve">—</div></div>
+      <div class="stat"><div class="k">剩余 / 未分配</div><div class="v" id="sLeft">—</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="panel" id="infeasible" hidden>
+    <div class="infeasible">
+      <h3>不可行：预算低于最低配置线</h3>
+      <div class="note" id="infeasibleWhy"></div>
+      <ol>
+        <li>降材质：主材白橡 → 白蜡木 / 橡胶木，可省约 25–35%</li>
+        <li>减品类：砍掉 单椅 / 餐边柜 / 书桌，可省约 ¥8,000–12,000</li>
+        <li>换渠道：定制改成品 / 进口改国产，可省约 20–40%</li>
+        <li>加预算：回到 ¥42,000 以上即可出清单</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="panel" id="logPanel">
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">本次重排日志</div>
+    <ul class="log" id="log"></ul>
+    <div class="note" id="sacrifice" style="margin-top:8px"></div>
+  </div>
+
+  <div id="alerts"></div>
+  <div id="spaces"></div>
+
+  <footer>
+    规则：降预算 → 装饰类（tier 1）先降先砍 → 可延后项（tier 2）降档 → 大件（tier 3）只降档 / 换渠道 → 保底项（tier 4）不动；升预算 → 床垫 → 沙发 → 衣柜 → 餐桌 → 灯具。<br>
+    参考价带为市场参考，非成交价；报价前以实际渠道核价为准。
+  </footer>
+</div>
+
+<script>
+/* ============ 数据：从清单转出，可整块替换 ============ */
+const PLAN = {
+  currency: '¥',
+  reserveRate: 0.09,
+  minTotal: 42000,
+  refDate: '2026-12',
+  spaces: [
+    { id:'living', name:'客厅', items:[
+      { id:'sofa', cat:'沙发', tier:3, cur:1, options:[
+        { name:'降档 · 棉麻直排', price:5500 },
+        { name:'主档 · 直排三人 2.4m', price:9000 },
+        { name:'升档 · 模块', price:14000 } ] },
+      { cat:'电视柜', tier:2, cur:1, options:[
+        { name:'降档 · 落地薄柜', price:1600 },
+        { name:'主档 · 实木 1.8m', price:2600 },
+        { name:'升档 · 岩板 + 木', price:4200 } ] },
+      { cat:'茶几', tier:2, cur:1, options:[
+        { name:'降档 · 小方几', price:1200 },
+        { name:'主档 · 白橡 1.2m', price:2200 },
+        { name:'升档 · 洞石台面', price:3200 } ] },
+      { cat:'单椅', tier:1, cur:2, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'降档 · 基础款', price:1200 },
+        { name:'主档 · 藤编单椅', price:2200 },
+        { name:'升档 · 设计款', price:3600 } ] },
+      { cat:'灯具', tier:2, cur:1, options:[
+        { name:'降档 · 吸顶', price:600 },
+        { name:'主档 · 纸罩主灯', price:1200 },
+        { name:'升档 · 设计款', price:2000 } ] },
+      { cat:'落地灯', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 哑光黑细杆', price:400 },
+        { name:'升档 · 黄铜款', price:800 } ] },
+      { cat:'地毯', tier:1, cur:2, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'降档 · 小尺寸', price:600 },
+        { name:'主档 · 2.0×3.0m 燕麦', price:1000 } ] },
+      { cat:'窗帘', tier:2, cur:1, options:[
+        { name:'降档 · 单层', price:800 },
+        { name:'主档 · 双层 2 倍褶', price:1600 },
+        { name:'升档 · 亚麻混纺', price:2400 } ] },
+      { cat:'挂画/摆件/绿植', tier:1, cur:2, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'降档 · 只留 2 件', price:600 },
+        { name:'主档 · 画 1 + 绿植 2', price:1100 } ] }
+    ]},
+    { id:'master', name:'主卧', items:[
+      { id:'master-bedframe', cat:'床架', tier:3, cur:1, options:[
+        { name:'降档 · 基础床架', price:1500 },
+        { name:'主档 · 白橡 1.8m', price:2800 },
+        { name:'升档 · 带床头条', price:4600 } ] },
+      { id:'master-mattress', cat:'床垫', tier:4, cur:1, options:[
+        { name:'保底 · 独立袋弹簧', price:1800 },
+        { name:'主档 · 乳胶 + 弹簧 1.8m', price:3900 },
+        { name:'升档 · 双面可调', price:5800 } ] },
+      { cat:'衣柜', tier:3, cur:1, options:[
+        { name:'降档 · 开放挂衣 + 斗柜', price:2000 },
+        { name:'主档 · 成品 1.8m', price:4200 },
+        { name:'升档 · 定制到顶', price:7000 } ] },
+      { cat:'床头柜', tier:2, cur:1, options:[
+        { name:'降档 · 单抽', price:300 },
+        { name:'主档 · 白橡', price:600 },
+        { name:'升档 · 悬浮', price:1200 } ] },
+      { cat:'窗帘', tier:2, cur:1, options:[
+        { name:'降档 · 单层遮光', price:500 },
+        { name:'主档 · 双层', price:900 },
+        { name:'升档 · 亚麻', price:1400 } ] },
+      { cat:'灯具', tier:2, cur:1, options:[
+        { name:'降档 · 吸顶', price:400 },
+        { name:'主档 · 床头吊灯 ×2', price:700 },
+        { name:'升档 · 可调光', price:1200 } ] },
+      { cat:'软装', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 床品 + 搭毯', price:400 },
+        { name:'升档 · 加抱枕组', price:900 } ] }
+    ]},
+    { id:'study', name:'次卧 / 工作角', items:[
+      { cat:'床架', tier:3, cur:1, options:[
+        { name:'降档 · 基础', price:900 },
+        { name:'主档 · 1.5m', price:1700 },
+        { name:'升档 · 榻榻米', price:2800 } ] },
+      { cat:'床垫', tier:3, cur:1, options:[
+        { name:'降档 · 基础弹簧', price:700 },
+        { name:'主档 · 1.5m', price:1400 },
+        { name:'升档 · 乳胶', price:2400 } ] },
+      { cat:'书桌', tier:2, cur:1, options:[
+        { name:'降档 · 折叠', price:700 },
+        { name:'主档 · 白橡 1.2m', price:1500 },
+        { name:'升档 · 升降桌', price:2600 } ] },
+      { cat:'椅子', tier:2, cur:1, options:[
+        { name:'降档 · 基础', price:400 },
+        { name:'主档 · 人体工学', price:900 },
+        { name:'升档 · 网布旗舰', price:1800 } ] },
+      { cat:'窗帘', tier:2, cur:1, options:[
+        { name:'降档 · 单层', price:300 },
+        { name:'主档 · 双层', price:500 },
+        { name:'升档 · 遮光', price:900 } ] },
+      { cat:'灯具', tier:2, cur:1, options:[
+        { name:'降档 · 桌灯', price:200 },
+        { name:'主档 · 吸顶 + 桌灯', price:400 },
+        { name:'升档 · 护眼台灯', price:800 } ] },
+      { cat:'收纳', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 收纳箱组', price:500 },
+        { name:'升档 · 斗柜', price:900 } ] }
+    ]},
+    { id:'dining', name:'餐厅', items:[
+      { cat:'餐桌', tier:3, cur:1, options:[
+        { name:'降档 · 1.2m 折叠', price:1500 },
+        { name:'主档 · 白橡 1.6m', price:3200 },
+        { name:'升档 · 岩板', price:5200 } ] },
+      { cat:'餐椅', tier:2, cur:1, options:[
+        { name:'降档 · 基础 ×4', price:800 },
+        { name:'主档 · 藤编 ×4', price:1200 },
+        { name:'升档 · 马鞍皮 ×4', price:2000 } ] },
+      { cat:'餐边柜', tier:2, cur:1, options:[
+        { name:'降档 · 小边柜', price:1000 },
+        { name:'主档 · 1.4m', price:2200 },
+        { name:'升档 · 洞石台面', price:3800 } ] },
+      { cat:'灯具', tier:2, cur:1, options:[
+        { name:'降档 · 吸顶', price:400 },
+        { name:'主档 · 吊灯', price:800 },
+        { name:'升档 · 黄铜吊灯', price:1500 } ] },
+      { cat:'软装', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 桌旗 + 花瓶', price:400 },
+        { name:'升档 · 加挂画', price:800 } ] }
+    ]},
+    { id:'entry', name:'玄关', items:[
+      { cat:'鞋柜', tier:2, cur:1, options:[
+        { name:'降档 · 翻斗薄柜', price:800 },
+        { name:'主档 · 实木 1.0m', price:1800 },
+        { name:'升档 · 到顶定制', price:3200 } ] },
+      { cat:'换鞋凳', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 藤编', price:300 },
+        { name:'升档 · 带收纳', price:700 } ] },
+      { cat:'镜/垫/灯', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 全身镜 + 地垫', price:500 },
+        { name:'升档 · 加感应灯', price:900 } ] }
+    ]},
+    { id:'balcony', name:'阳台', items:[
+      { cat:'休闲家具', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 折叠桌椅', price:1500 },
+        { name:'升档 · 藤编双人', price:2800 } ] },
+      { cat:'绿植', tier:1, cur:1, options:[
+        { name:'砍掉（列入二期）', price:0 },
+        { name:'主档 · 2–3 盆', price:500 },
+        { name:'升档 · 加花架', price:900 } ] },
+      { cat:'遮光/收纳', tier:2, cur:1, options:[
+        { name:'降档 · 只加收纳', price:300 },
+        { name:'主档 · 窗帘 + 收纳', price:500 },
+        { name:'升档 · 电动晾衣', price:900 } ] }
+    ]}
+  ]
+};
+
+/* ==PURE_START== */
+const UPGRADE_PRIORITY = ['床垫', '沙发', '衣柜', '餐桌', '灯具'];
+const RESERVE_RATE = 0.09;
+const GUARD = { bigItem: 0.15, sofaShare: 0.30, masterMattress: 0.04, masterBedSet: 0.08 };
+
+function baseCurs(plan) {
+  return plan.spaces.map(function (s) { return s.items.map(function (it) { return it.cur; }); });
+}
+function sumAll(plan, curs) {
+  var bySpace = [], total = 0;
+  plan.spaces.forEach(function (s, si) {
+    var sum = 0;
+    s.items.forEach(function (it, ii) { sum += it.options[curs[si][ii]].price; });
+    bySpace.push(sum); total += sum;
+  });
+  return { bySpace: bySpace, total: total };
+}
+function floorIndex(it) {
+  if (it.tier >= 4) return it.cur;                 // 保底不动
+  if (it.tier <= 2) return 0;                      // 允许砍到 0
+  for (var k = 0; k < it.options.length; k++) { if (it.options[k].price > 0) return k; }
+  return 0;
+}
+function upgradePass(plan, curs, target, cap, logs) {
+  var sum = sumAll(plan, curs).total;
+  var bigLimit = target * GUARD.bigItem;
+  for (var p = 0; p < UPGRADE_PRIORITY.length && sum < cap; p++) {
+    var name = UPGRADE_PRIORITY[p], moved = true;
+    while (moved && sum < cap) {
+      moved = false;
+      for (var si = 0; si < plan.spaces.length && sum < cap; si++) {
+        for (var ii = 0; ii < plan.spaces[si].items.length && sum < cap; ii++) {
+          var item = plan.spaces[si].items[ii];
+          if (item.cat !== name) continue;
+          var curIdx = curs[si][ii], next = item.options[curIdx + 1];
+          if (!next) continue;
+          if (item.tier === 3 && next.price > bigLimit + 0.5) continue;   // 升档不得撞护栏
+          var d = next.price - item.options[curIdx].price;
+          if (sum + d <= cap) {
+            curs[si][ii] += 1; sum += d;
+            logs.push({ space: plan.spaces[si].name, cat: item.cat, delta: d,
+              label: '升档', from: item.options[curIdx].price, to: next.price });
+            moved = true;
+          }
+        }
+      }
+    }
+  }
+  return sum;
+}
+function enforceGuard(plan, curs, target, logs) {
+  var bigLimit = target * GUARD.bigItem;
+  plan.spaces.forEach(function (s, si) {
+    s.items.forEach(function (it, ii) {
+      if (it.tier !== 3) return;                                        // tier 4 保底不动
+      while (curs[si][ii] > 0 && it.options[curs[si][ii]].price > bigLimit + 0.5) {
+        var from = it.options[curs[si][ii]].price;
+        curs[si][ii] -= 1;
+        var to = it.options[curs[si][ii]].price;
+        logs.push({ space: s.name, cat: it.cat, delta: to - from,
+          label: '降档·护栏', from: from, to: to });
+      }
+    });
+  });
+}
+function rebalance(plan, target) {
+  var curs = baseCurs(plan);
+  var reserve = Math.round(target * plan.reserveRate);
+  var cap = target - reserve;
+  var logs = [];
+  var sum = sumAll(plan, curs).total;
+
+  var order = [];
+  plan.spaces.forEach(function (s, si) {
+    s.items.forEach(function (it, ii) { order.push({ si: si, ii: ii, tier: it.tier }); });
+  });
+  order.sort(function (a, b) { return a.tier - b.tier; });
+
+  // 1) 超预算 → 按 tier 从低到高降档 / 砍（tier 4 不动）
+  if (sum > cap) {
+    for (var n = 0; n < order.length; n++) {
+      if (sum <= cap) break;
+      var o = order[n], it = plan.spaces[o.si].items[o.ii];
+      if (it.tier >= 4) continue;
+      var floor = floorIndex(it);
+      while (curs[o.si][o.ii] > floor && sum > cap) {
+        var from = it.options[curs[o.si][o.ii]].price;
+        curs[o.si][o.ii] -= 1;
+        var to = it.options[curs[o.si][o.ii]].price;
+        sum += to - from;
+        logs.push({ space: plan.spaces[o.si].name, cat: it.cat, delta: to - from,
+          label: to === 0 ? '砍掉' : '降档', from: from, to: to });
+      }
+    }
+  }
+  // 2) 余额 → 按 床垫 → 沙发 → 衣柜 → 餐桌 → 灯具 升档（撞护栏的档不升）
+  if (sum < cap) sum = upgradePass(plan, curs, target, cap, logs);
+  // 3) 护栏：大件仍超 15% → 强制降到限内
+  enforceGuard(plan, curs, target, logs);
+  // 4) 护栏降档后有余量 → 再按优先级升一次
+  if (sum < cap) sum = upgradePass(plan, curs, target, cap, logs);
+
+  sum = sumAll(plan, curs).total;
+  return { curs: curs, reserve: reserve, cap: cap, sum: sum, logs: logs, exhausted: sum > cap };
+}
+function guardrails(plan, curs, target) {
+  var out = [], st = sumAll(plan, curs), total = target;
+  plan.spaces.forEach(function (s, si) {
+    s.items.forEach(function (it, ii) {
+      var price = it.options[curs[si][ii]].price;
+      if (it.tier === 3 && price > total * GUARD.bigItem + 0.5 && it.id !== 'sofa') {
+        out.push('护栏：' + s.name + '「' + it.cat + '」' + price + ' 超过全屋 15%（' + Math.round(total * GUARD.bigItem) + '）');
+      }
+      if (it.id === 'sofa') {
+        if (price > total * GUARD.bigItem + 0.5) out.push('护栏：沙发 ' + price + ' 超过全屋 15%（' + Math.round(total * GUARD.bigItem) + '）');
+        var sh = st.bySpace[si] ? price / st.bySpace[si] : 0;
+        if (sh < GUARD.sofaShare - 0.001) out.push('护栏：沙发占客厅 ' + Math.round(sh * 100) + '% < 30%');
+      }
+      if (it.id === 'master-mattress' && price < total * GUARD.masterMattress - 0.5) {
+        out.push('护栏：主卧床垫 ' + price + ' 不足全屋 4%（' + Math.round(total * GUARD.masterMattress) + '）');
+      }
+    });
+  });
+  var ms = 0, mm = 0;
+  plan.spaces.forEach(function (s, si) {
+    s.items.forEach(function (it, ii) {
+      if (it.id === 'master-mattress') mm = it.options[curs[si][ii]].price;
+      if (it.id === 'master-bedframe') ms = it.options[curs[si][ii]].price;
+    });
+  });
+  if (mm + ms < total * GUARD.masterBedSet - 0.5) {
+    out.push('护栏：主卧床垫 + 床架 ' + (mm + ms) + ' 不足全屋 8%（' + Math.round(total * GUARD.masterBedSet) + '）');
+  }
+  return out;
+}
+/* ==PURE_END== */
+
+/* ============ 渲染 ============ */
+var PALETTE = ['#8a6d4b', '#b9a58a', '#7d8f6e', '#9d7d6a', '#c2b28f', '#6f7f8c', '#cbbfa8'];
+var state = { target: 60000, curs: baseCurs(PLAN), logs: [], manual: false };
+
+function money(n) { return '¥' + Number(n).toLocaleString('en-US'); }
+
+function render() {
+  var target = state.target;
+  var feas = target >= PLAN.minTotal;
+  document.getElementById('infeasible').hidden = feas;
+  document.getElementById('logPanel').hidden = !feas;
+  document.getElementById('alerts').hidden = !feas;
+  document.getElementById('spaces').hidden = !feas;
+  document.querySelectorAll('.panel')[1].hidden = !feas;
+  document.querySelectorAll('.panel')[2].hidden = !feas;
+  document.getElementById('sTotal').textContent = money(target);
+
+  if (!feas) {
+    document.getElementById('infeasibleWhy').textContent =
+      '最低线 ' + money(PLAN.minTotal) + '，当前 ' + money(target) + '，差 ' + money(PLAN.minTotal - target) + '。';
+    return;
+  }
+
+  var st = sumAll(PLAN, state.curs);
+  var reserve = Math.round(target * PLAN.reserveRate);
+  var left = target - reserve - st.total;
+  document.getElementById('sAlloc').textContent = money(st.total);
+  document.getElementById('sReserve').textContent = money(reserve);
+  document.getElementById('sLeft').textContent = money(left);
+
+  // 堆叠条
+  var bar = document.getElementById('bar'), legend = document.getElementById('legend');
+  bar.innerHTML = ''; legend.innerHTML = '';
+  var segs = PLAN.spaces.map(function (s, si) { return { name: s.name, v: st.bySpace[si], c: PALETTE[si % PALETTE.length] }; });
+  segs.push({ name: '机动金', v: reserve, c: '#d8d2c6' });
+  if (left > 0) segs.push({ name: '剩余', v: left, c: '#efebe3' });
+  segs.forEach(function (sg) {
+    var pct = Math.max(0, sg.v / target * 100);
+    var el = document.createElement('span');
+    el.style.width = pct + '%'; el.style.background = sg.c; el.title = sg.name + ' ' + money(sg.v);
+    bar.appendChild(el);
+    var lg = document.createElement('span');
+    lg.innerHTML = '<i style="background:' + sg.c + '"></i>' + sg.name + ' ' + pct.toFixed(1) + '%（' + money(sg.v) + '）';
+    legend.appendChild(lg);
+  });
+
+  // 日志
+  var logEl = document.getElementById('log'); logEl.innerHTML = '';
+  if (!state.logs.length) {
+    var li0 = document.createElement('li');
+    li0.textContent = state.manual ? '手动调整：直接点行内按钮改档，未走预算重排。' : '本次无档位变化（预算与当前清单一致）。';
+    logEl.appendChild(li0);
+  } else {
+    var totalDelta = 0;
+    state.logs.forEach(function (g) {
+      totalDelta += g.delta;
+      var li = document.createElement('li');
+      li.textContent = (g.delta > 0 ? '+' : '−') + money(Math.abs(g.delta)) + ' · ' + g.space + '「' + g.cat + '」' + g.label +
+        '（' + money(g.from) + ' → ' + money(g.to) + '）';
+      logEl.appendChild(li);
+    });
+    var sumLi = document.createElement('li');
+    sumLi.innerHTML = '<b>合计变化 ' + (totalDelta > 0 ? '+' : '−') + money(Math.abs(totalDelta)) + '</b>';
+    logEl.appendChild(sumLi);
+  }
+  // 牺牲说明
+  var sac = state.logs.filter(function (g) { return g.delta < 0; });
+  var up = state.logs.filter(function (g) { return g.delta > 0; });
+  var txt = '';
+  if (sac.length) {
+    txt += '牺牲说明：降了 ' + sac.length + ' 项（' + sac.map(function (g) { return g.cat; }).join('、') + '），床垫 / 沙发 / 衣柜未动；';
+    txt += '少的是视觉丰富度与观感满格，可列入二期补回。';
+  }
+  if (up.length) {
+    txt += (txt ? ' ' : '') + '升级说明：按 床垫 → 沙发 → 衣柜 → 餐桌 → 灯具 顺序升了 ' + up.map(function (g) { return g.cat; }).join('、') + '。';
+  }
+  document.getElementById('sacrifice').textContent = txt;
+
+  // 护栏
+  var alerts = document.getElementById('alerts'); alerts.innerHTML = '';
+  var g = guardrails(PLAN, state.curs, target);
+  if (!g.length) {
+    var ok = document.createElement('div'); ok.className = 'alert ok'; ok.textContent = '护栏：全部通过（大件 ≤15%、沙发 ≥ 客厅 30%、主卧床垫 ≥4%、床垫+床架 ≥8%）';
+    alerts.appendChild(ok);
+  } else {
+    g.forEach(function (t) { var d = document.createElement('div'); d.className = 'alert'; d.textContent = t; alerts.appendChild(d); });
+  }
+  if (left > 1000) {
+    var lo = document.createElement('div'); lo.className = 'alert';
+    lo.textContent = '剩余 ' + money(left) + ' 未分配：档位已升满或受 15% 护栏限制，可考虑 升沙发 / 改定制 / 留作机动金。';
+    alerts.appendChild(lo);
+  }
+
+  // 空间表
+  var host = document.getElementById('spaces'); host.innerHTML = '';
+  PLAN.spaces.forEach(function (s, si) {
+    var box = document.createElement('div'); box.className = 'space panel';
+    var head = document.createElement('div'); head.className = 'space-head';
+    head.innerHTML = '<h3>' + s.name + '</h3><span class="amt">' + money(st.bySpace[si]) + ' · 占全屋 ' +
+      (st.bySpace[si] / target * 100).toFixed(1) + '%</span>';
+    box.appendChild(head);
+
+    var tbl = document.createElement('table');
+    tbl.innerHTML = '<thead><tr><th style="width:18%">品类</th><th>当前档位</th><th class="num" style="width:12%">价格</th><th class="num" style="width:15%">调整</th></tr></thead>';
+    var tb = document.createElement('tbody');
+    s.items.forEach(function (it, ii) {
+      var idx = state.curs[si][ii], op = it.options[idx];
+      var tr = document.createElement('tr');
+      var tierName = ['', 'T1 装饰', 'T2 可延后', 'T3 大件', 'T4 保底'][it.tier];
+      tr.innerHTML = '<td>' + it.cat + ' <span class="tier t' + it.tier + '">' + tierName + '</span></td>' +
+        '<td>' + op.name + '<span class="ref">' + PLAN.refDate + '</span></td>' +
+        '<td class="num">' + money(op.price) + '</td>' +
+        '<td class="num btns"><button data-si="' + si + '" data-ii="' + ii + '" data-dir="-1">降</button>' +
+        '<button data-si="' + si + '" data-ii="' + ii + '" data-dir="1">升</button></td>';
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    box.appendChild(tbl);
+    host.appendChild(box);
+  });
+
+  // 按钮可用性
+  host.querySelectorAll('button').forEach(function (b) {
+    var si = +b.dataset.si, ii = +b.dataset.ii, dir = +b.dataset.dir;
+    var it = PLAN.spaces[si].items[ii], idx = state.curs[si][ii];
+    if (dir < 0 && idx <= 0) b.disabled = true;
+    if (dir < 0 && it.tier >= 4) b.disabled = true;
+    if (dir > 0 && idx >= it.options.length - 1) b.disabled = true;
+  });
+}
+
+function setTarget(v) {
+  var t = Math.max(30000, Math.min(90000, Math.round(v / 500) * 500));
+  state.target = t;
+  document.getElementById('total').value = t;
+  document.getElementById('slider').value = t;
+  if (t >= PLAN.minTotal) {
+    var r = rebalance(PLAN, t);
+    state.curs = r.curs; state.logs = r.logs; state.manual = false;
+  }
+  render();
+}
+
+document.getElementById('slider').addEventListener('input', function (e) { setTarget(+e.target.value); });
+document.getElementById('total').addEventListener('change', function (e) { setTarget(+e.target.value || 60000); });
+document.getElementById('spaces').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.disabled) return;
+  var si = +b.dataset.si, ii = +b.dataset.ii, dir = +b.dataset.dir;
+  state.curs[si][ii] += dir; state.logs = []; state.manual = true; render();
+});
+
+setTarget(60000);
+</script>
+</body>
+</html>

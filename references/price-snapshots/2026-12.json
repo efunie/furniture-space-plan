@@ -1,0 +1,23 @@
+{
+  "snapshot": "2026-12",
+  "market": "中国大陆",
+  "currency": "CNY",
+  "note": "参考价带为公开检索 / 门店询价所得区间，非成交价；只追加不覆盖。价带 status：有效 ≤6 个月，>6 个月标「待复核」。",
+  "items": [
+    { "cat": "沙发", "tier": "中端", "band": [8000, 9500], "channel": "线下门店 / 电商旗舰店", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "沙发", "tier": "入门", "band": [5000, 6500], "channel": "电商", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "沙发", "tier": "升档 / 模块", "band": [13000, 16000], "channel": "线下门店", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "床垫（主卧）", "tier": "中端", "band": [3100, 4200], "channel": "电商 / 线下体验店", "includesInstall": true, "source": "公开检索", "status": "有效" },
+    { "cat": "床垫（次卧）", "tier": "入门", "band": [1200, 1900], "channel": "电商", "includesInstall": true, "source": "公开检索", "status": "有效" },
+    { "cat": "床架", "tier": "中端", "band": [2400, 3200], "channel": "线下门店 / 电商旗舰店", "includesInstall": true, "source": "公开检索", "status": "有效" },
+    { "cat": "衣柜（成品）", "tier": "中端", "band": [3200, 4800], "channel": "线下门店 / 电商", "includesInstall": true, "source": "公开检索", "status": "有效" },
+    { "cat": "餐桌", "tier": "中端", "band": [2600, 3800], "channel": "线下门店 / 电商", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "茶几", "tier": "中端", "band": [1800, 2600], "channel": "电商", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "电视柜", "tier": "中端", "band": [2400, 3200], "channel": "电商", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "单椅", "tier": "中端", "band": [1600, 2900], "channel": "电商 / 线下", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "灯具", "tier": "全屋合计", "band": [3500, 4500], "channel": "电商 / 门店", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "窗帘", "tier": "全屋合计", "band": [2500, 3400], "channel": "电商 / 线下连锁", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "地毯", "tier": "客厅 2.0×3.0m", "band": [600, 1500], "channel": "电商", "includesInstall": false, "source": "公开检索", "status": "有效" },
+    { "cat": "挂画 / 摆件 / 绿植", "tier": "全屋合计", "band": [3000, 5000], "channel": "电商 / 本地花市", "includesInstall": false, "source": "公开检索", "status": "有效" }
+  ]
+}

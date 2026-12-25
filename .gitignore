@@ -1,0 +1,5 @@
+node_modules/
+_test.cjs
+.DS_Store
+Thumbs.db
+*.log
