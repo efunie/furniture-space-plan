@@ -1,0 +1,21 @@
+name: regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  dashboard-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 看板模板重算与护栏断言
+        run: node test/dashboard.test.mjs
+      - name: 价带快照 JSON 可解析
+        run: |
+          node -e "const fs=require('fs');const p='references/price-snapshots';let n=0;for(const f of fs.readdirSync(p)){if(!f.endsWith('.json'))continue;JSON.parse(fs.readFileSync(p+'/'+f,'utf8'));n++;console.log('ok',f)}if(!n)throw new Error('no snapshot found')"
